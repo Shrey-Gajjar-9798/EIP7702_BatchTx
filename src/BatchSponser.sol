@@ -22,6 +22,8 @@ import "@openzeppelin/contracts/utils/cryptography/MessageHashUtils.sol";
 contract BatchCallAndSponsor {
     using ECDSA for bytes32;
 
+    error InvalidSignature();
+
     /// @notice A nonce used for replay protection.
     uint256 public nonce;
 
@@ -57,7 +59,10 @@ contract BatchCallAndSponsor {
 
         // Recover the signer from the provided signature.
         address recovered = ECDSA.recover(ethSignedMessageHash, signature);
-        require(recovered == address(this), "Invalid signature");
+        // require(recovered == address(this), "Invalid signature");
+        if(recovered != address(this)) {
+            revert InvalidSignature();
+        }
 
         _executeBatch(calls);
     }

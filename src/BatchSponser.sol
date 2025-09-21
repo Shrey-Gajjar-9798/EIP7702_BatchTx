@@ -35,7 +35,12 @@ contract BatchCallAndSponsor {
     }
 
     /// @notice Emitted for every individual call executed.
-    event CallExecuted(address indexed sender, address indexed to, uint256 value, bytes data);
+    event CallExecuted(
+        address indexed sender,
+        address indexed to,
+        uint256 value,
+        bytes data
+    );
     /// @notice Emitted when a full batch is executed.
     event BatchExecuted(uint256 indexed nonce, Call[] calls);
 
@@ -47,20 +52,30 @@ contract BatchCallAndSponsor {
      * The signature must be produced off–chain by signing:
      * The signing key should be the account’s key (which becomes the smart account’s own identity after upgrade).
      */
-    function execute(Call[] calldata calls, bytes calldata signature) external payable {
+    function execute(
+        Call[] calldata calls,
+        bytes calldata signature
+    ) external payable {
         // Compute the digest that the account was expected to sign.
         bytes memory encodedCalls;
         for (uint256 i = 0; i < calls.length; i++) {
-            encodedCalls = abi.encodePacked(encodedCalls, calls[i].to, calls[i].value, calls[i].data);
+            encodedCalls = abi.encodePacked(
+                encodedCalls,
+                calls[i].to,
+                calls[i].value,
+                calls[i].data
+            );
         }
         bytes32 digest = keccak256(abi.encodePacked(nonce, encodedCalls));
-        
-        bytes32 ethSignedMessageHash = MessageHashUtils.toEthSignedMessageHash(digest);
+
+        bytes32 ethSignedMessageHash = MessageHashUtils.toEthSignedMessageHash(
+            digest
+        );
 
         // Recover the signer from the provided signature.
         address recovered = ECDSA.recover(ethSignedMessageHash, signature);
         // require(recovered == address(this), "Invalid signature");
-        if(recovered != address(this)) {
+        if (recovered != address(this)) {
             revert InvalidSignature();
         }
 
@@ -98,12 +113,20 @@ contract BatchCallAndSponsor {
      * @param callItem The Call struct containing destination, value, and calldata.
      */
     function _executeCall(Call calldata callItem) internal {
-        (bool success,) = callItem.to.call{value: callItem.value}(callItem.data);
+        (bool success, ) = callItem.to.call{value: callItem.value}(
+            callItem.data
+        );
         require(success, "Call reverted");
-        emit CallExecuted(msg.sender, callItem.to, callItem.value, callItem.data);
+        emit CallExecuted(
+            msg.sender,
+            callItem.to,
+            callItem.value,
+            callItem.data
+        );
     }
 
     // Allow the contract to receive ETH (e.g. from DEX swaps or other transfers).
     fallback() external payable {}
+
     receive() external payable {}
 }
